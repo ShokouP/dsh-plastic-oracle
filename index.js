@@ -30,7 +30,8 @@ You have access to an experimental anonymous neural model (\`${MODEL_ID}\`) via 
 - **Anonymity**: Its provider, parameter scale, and physical compute substrate are strictly anonymous. Interact with it as a black-box frontier research model.
 - **Capabilities (unmapped)**: Its exact capability envelope is intentionally unprofiled. When you consult it across tasks, actively observe, assess, and estimate what it is genuinely strong or weak at (reasoning, intuition, domain depth, aesthetic judgment, ambiguity handling, resistance to misleading premises, and how its live weight updates reshape later turns when you pass a consistent \`session_key\`).
 - **Operational notes**:
-  - Invoke \`consult_anon_plastic_model\` whenever the user asks to consult the anonymous / plastic / experimental model, or when a second opinion from an online-adapting model meaningfully improves a decision, critique, or creative direction.
+  - Keep every prompt **short, single-focus, and lightweight** (1–3 concise sentences, easy-to-moderate difficulty, answerable in a few lines) to avoid saturating its live online plasticity budget; only send heavy or multi-part tasks when the user explicitly requests high difficulty.
+  - Invoke \`consult_anon_plastic_model\` whenever the user asks to consult the anonymous / plastic / experimental model, or when a quick second opinion from an online-adapting model meaningfully helps.
   - Because online weight updates and synaptic rewiring occur live during each turn, inference latency is variable (several seconds to over a minute). Wait for completion rather than retrying immediately.
   - Each completed call returns \`response\`, optional \`reasoning_trace\`, \`turn_epoch\`, \`latency_ms\`, and \`plasticity_telemetry\`.`
 
