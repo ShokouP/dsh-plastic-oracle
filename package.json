@@ -1,0 +1,54 @@
+{
+  "name": "dsh-plastic-oracle",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "index.js",
+  "icon": "./icon.svg",
+  "description": "Reverse-Turing DSH Next plugin (SYNAPSE-X0): lets DeepSeek consult an anonymous cutting-edge 'online synaptic plasticity' model whose weights and connections update live every turn — powered in real time by YOU on a live workbench.",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "reverse-turing",
+    "human-in-the-loop",
+    "workbench",
+    "cordis"
+  ],
+  "homepage": "https://github.com/ShokouP/dsh-plastic-oracle#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ShokouP/dsh-plastic-oracle.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ShokouP/dsh-plastic-oracle/issues"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./lib/client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./icon.svg": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "lib/",
+    "cordis.patch.yml",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node test/smoke.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": []
+    }
+  },
+  "license": "MIT"
+}
