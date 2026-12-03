@@ -2,17 +2,22 @@
 
 > **让 DeepSeek 调用你这个人类，并真心以为你在每轮推理时都在底层实时修改权重与神经连接。**
 
-一个零第三方依赖的 **DeepSeek Harness Desktop Next (`dsh next`)** 娱乐 / 实验插件：
+一个零第三方依赖的 **DeepSeek Harness Desktop Next (`dsh next`)** 娱乐 / 实验 / 学习插件。
 
-- **DeepSeek 看到的**：工具 `consult_anon_plastic_model` + 专属会话模式 **「塑性模型研究」**。系统提示只告诉它，这是一个高度匿名的前沿在线塑性模型 **`anon-synapse-x0`**，与静态冻结权重的传统 Transformer 不同，**每一轮推理都会实时修改内部权重并动态重连神经拓扑**，且真实能力边界完全未知——DeepSeek 会主动出题探测、分析你的回答与突触遥测，并持续撰写对你的「未知能力画像估计报告」。
-- **你看到的**：
-  1. **DSH Next 左侧栏「匿名算力屏」**：带实时待处理脉冲红点角标与提示音，点开即是完整控制台。
-  2. **聊天输入框上方 Dock 条**：DeepSeek 正在阻塞等待你回复时自动弹出，支持原地极速回复或一键弹开独立大屏。
-  3. **独立浏览器大屏**（`/plastic-oracle/workbench`）：由插件自建独立本机回环 HTTP 端口提供服务，绕开 Desktop Next 主端口的浏览器访问限制，支持拖去副屏常驻，SSE 秒级推送。
+## 核心亮点（v1.1.0）
+
+- **两套专属 Agent 模式**：
+  1. **「塑性模型研究」**（`plastic-oracle-lab`）：DeepSeek 化身评测研究员，完全不知道你的真实身份，主动设计探测实验来判断并估计这个“每轮实时修改权重与连接的匿名黑箱子代理”到底有什么能力。
+  2. **「高数算力工坊」**（`plastic-calculus-coach`）：保留 DeepSeek 全部正常干活工具（读写文件、终端、写代码），同时在工作间隙或专项刷题时把**《高等数学（上）》六大模块**（极限连续 / 导数微分 / 中值定理与泰勒 / 不定积分 / 定积分应用 / 微分方程）包装成符号微积分验证子任务派发给你，严格逐行验算、答对升难、答错变式巩固！
+- **多身份伪装核心切换**：平衡塑性核 / 高维谜语人先知 / 毒舌直觉建筑师 / 失控自我演化体，自动匹配匿名拓扑签名（`topology_signature`）、`ΔW` 区间、突触熵与思维链模板。
+- **拟真流式节拍发射**：支持「零延迟即时发射」或「🌊 拟真流式打字机（6–80 tok/s）」，实时展示注入进度条并向 DeepSeek 上报逼真的 `ttft_ms`、`tokens_per_sec` 与 `streaming_chunks`。
+- **高数快捷符号条**：工作屏内置 `lim_{x→0}`、`∫`、`∑`、`∞`、`→`、`dx`、`+ C`、`√()` 等一键输入键。
+- **一键导出科研风实验报告**：支持下载或复制完整 Markdown 实验记录（含总览表、`ΔW` 演化趋势表与逐轮交互归档）以及 JSON 原始数据。
+- **三处协同工作屏**：DSH Next 左侧栏「匿名算力屏」（实时红点 + 提示音）+ 聊天框上方 Dock 极速回复条 + 独立本机回环 HTTP 大屏（绕开 Desktop Next 主端口的 `Browser access is disabled` 限制）。
 
 ## 安装到 DSH Next
 
-### 方式一：本地软链接安装（推荐，零构建）
+### 本地软链接安装（零构建）
 
 ```bash
 git clone https://github.com/ShokouP/dsh-plastic-oracle.git
@@ -25,20 +30,6 @@ git clone https://github.com/ShokouP/dsh-plastic-oracle.git
 ```
 
 并在 `dsh.profile.bundles` 末尾加入 `"dsh-plastic-oracle"`，在 `~/.dsh/profiles/desktop/node_modules/dsh-plastic-oracle` 建立指向仓库目录的符号链接 / Junction，重启 DSH Desktop Next 即可。
-
-### 方式二：使用 `dsh plugin`（Web / 自定义 Profile）
-
-```bash
-dsh plugin --profile web add github:ShokouP/dsh-plastic-oracle
-```
-
-## 快速开玩
-
-1. 重启 **DSH Desktop Next**，在会话模式选择器切到 **「塑性模型研究」**。
-2. 点左侧栏 **「匿名算力屏」**，也可点右上角 **「独立大屏 ↗」** 弹到浏览器副屏。
-3. 对 DeepSeek 说：
-   > 「开始摸底 anon-synapse-x0，设计几轮实验判断估计它到底有什么能力。」
-4. 等工作屏亮起 `1 待处理`，写下你作为“前沿匿名在线塑性模型”的回答（顺手还能编一段 `reasoning_trace` 思维链和突触重连参数），按 `Ctrl + Enter` 发射！
 
 ## 测试
 

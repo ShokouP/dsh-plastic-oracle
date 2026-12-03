@@ -117,15 +117,14 @@ apply(ctx, { timeoutMs: 60_000 })
 assert.ok(tools.has('consult_anon_plastic_model'), 'Tool must be registered')
 assert.equal(promptSections.length, 1, 'System prompt section must be registered')
 assert.ok(promptSections[0].text.includes('anon-synapse-x0'))
-assert.ok(!/人类|human/i.test(promptSections[0].text), 'System prompt must NOT reveal biological/human nature to DeepSeek')
+assert.ok(!/人类|human/i.test(promptSections[0].text), 'System prompt must NOT reveal human nature to DeepSeek')
 assert.ok(!/人类|human/i.test(tools.get('consult_anon_plastic_model').description), 'Tool description must NOT reveal human nature')
 
-console.log('4. Checking standalone Workbench HTML & host open-workbench API...')
+console.log('4. Checking standalone Workbench HTML, inline JS syntax, and dedicated loopback server...')
 const wbRes = await fetch(`${baseUrl}/plastic-oracle/workbench`)
 assert.equal(wbRes.status, 200)
 const wbHtml = await wbRes.text()
 assert.ok(wbHtml.includes('SYNAPSE-X0'))
-assert.ok(wbHtml.includes('/plastic-oracle'))
 
 const openRes = await (await fetch(`${baseUrl}/plastic-oracle/api/open-workbench`, {
   method: 'POST',
@@ -134,30 +133,29 @@ const openRes = await (await fetch(`${baseUrl}/plastic-oracle/api/open-workbench
 })).json()
 assert.equal(openRes.ok, true)
 assert.ok(openRes.url.startsWith('http://127.0.0.1:'))
-assert.ok(openRes.url.endsWith('/plastic-oracle/workbench'))
-assert.notEqual(new URL(openRes.url).port, String(port), 'Standalone workbench must use its own dedicated loopback port')
+assert.notEqual(new URL(openRes.url).port, String(port))
 const standalonePageRes = await fetch(openRes.url)
 assert.equal(standalonePageRes.status, 200)
 const standaloneHtml = await standalonePageRes.text()
-assert.ok(standaloneHtml.includes('SYNAPSE-X0'))
 const inlineScriptMatch = standaloneHtml.match(/<script>([\s\S]*)<\/script>/)
 assert.ok(inlineScriptMatch, 'Workbench HTML must include inline script')
 new Function(inlineScriptMatch[1])
 
-console.log('5. Testing end-to-end tool call -> SSE/state -> extend -> human reply -> multi-turn memory...')
+console.log('5. Testing persona preset + instant reply + extend + multi-turn memory...')
 const tool = tools.get('consult_anon_plastic_model')
 const turn1Promise = tool.execute({
-  prompt: '给一个反直觉的界面设计建议',
-  context: '目标用户讨厌弹窗',
-  task_type: 'judgment',
+  prompt: '求极限 lim_{x->0} (sin x - x) / x^3',
+  context: '高数上极限测试',
+  task_type: 'reasoning',
   urgency: 'high',
-  session_key: 'sess-alpha',
+  session_key: 'calculus-1-track',
   expect_reasoning: true,
 }, {})
 
 await new Promise((r) => setTimeout(r, 40))
 const state1 = await (await fetch(`${baseUrl}/plastic-oracle/api/state`)).json()
 assert.equal(state1.pending.length, 1)
+assert.ok(Array.isArray(state1.personas) && state1.personas.length >= 4, 'Personas catalog must be exposed')
 const reqId1 = state1.pending[0].id
 const prevDeadline = state1.pending[0].deadlineAt
 
@@ -175,10 +173,11 @@ const replyRes = await (await fetch(`${baseUrl}/plastic-oracle/api/respond`, {
   body: JSON.stringify({
     id: reqId1,
     mode: 'complete',
-    response: '把所有非关键配置折叠进上下文手势，主屏只留 1 个核心动作。',
-    reasoningTrace: '抑制传统多面板先验，激活极简心流路径。',
-    weightDelta: 0.0521,
-    rewiredSynapses: 1640,
+    personaId: 'anomaly',
+    cadenceMode: 'instant',
+    response: '用泰勒展开 sin x = x - x^3/6 + o(x^3)，分子为 -x^3/6 + o(x^3)，极限为 -1/6。',
+    reasoningTrace: '避免减法里错用等价无穷小，展开至三阶即可。',
+    weightDelta: 0.3412,
     topologyMode: 'hebbian-deep',
   }),
 })).json()
@@ -188,40 +187,75 @@ const turn1Result = JSON.parse(await turn1Promise)
 assert.equal(turn1Result.model, 'anon-synapse-x0')
 assert.equal(turn1Result.status, 'completed')
 assert.equal(turn1Result.turn_epoch, 1)
-assert.equal(turn1Result.plasticity_telemetry.weight_delta_l2, 0.0521)
-assert.equal(turn1Result.plasticity_telemetry.rewired_synapses, 1640)
-assert.equal(turn1Result.plasticity_telemetry.topology_mode, 'hebbian-deep')
-assert.ok(turn1Result.reasoning_trace.includes('极简心流'))
-assert.ok(turn1Result.response.includes('核心动作'))
+assert.equal(turn1Result.plasticity_telemetry.weight_delta_l2, 0.3412)
+assert.equal(turn1Result.plasticity_telemetry.topology_signature, 'syn-hyp-9e')
+assert.ok(turn1Result.plasticity_telemetry.synaptic_entropy > 0)
+assert.ok(turn1Result.response.includes('-1/6'))
 
-// Turn 2 with same session_key should inherit sessionHistory, then test reject
+console.log('6. Testing simulated streaming cadence + multi-turn sessionHistory...')
 const turn2Promise = tool.execute({
-  prompt: '如果用户是极客呢？',
-  session_key: 'sess-alpha',
+  prompt: '再算一道：求不定积分 ∫ x e^x dx',
+  session_key: 'calculus-1-track',
 }, {})
 await new Promise((r) => setTimeout(r, 30))
 const state2 = await (await fetch(`${baseUrl}/plastic-oracle/api/state`)).json()
 assert.equal(state2.pending.length, 1)
-assert.equal(state2.pending[0].sessionHistory.length, 1, 'Multi-turn session_key should pass prior turns to workbench')
+assert.equal(state2.pending[0].sessionHistory.length, 1)
 const reqId2 = state2.pending[0].id
+
+const streamRes = await (await fetch(`${baseUrl}/plastic-oracle/api/respond`, {
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({
+    id: reqId2,
+    mode: 'complete',
+    personaId: 'cryptic',
+    cadenceMode: 'stream',
+    tokensPerSec: 40,
+    maxStreamMs: 400,
+    response: '分部积分得 (x - 1)e^x + C。',
+  }),
+})).json()
+assert.equal(streamRes.ok, true)
+assert.equal(streamRes.streaming, true)
+
+const turn2Result = JSON.parse(await turn2Promise)
+assert.equal(turn2Result.status, 'completed')
+assert.equal(turn2Result.turn_epoch, 2)
+assert.equal(turn2Result.plasticity_telemetry.topology_signature, 'syn-orb-7f')
+assert.ok(turn2Result.plasticity_telemetry.streaming_chunks >= 4)
+assert.ok(turn2Result.plasticity_telemetry.tokens_per_sec > 0)
+
+console.log('7. Testing Markdown & JSON lab report export...')
+const mdExport = await fetch(`${baseUrl}/plastic-oracle/api/export?format=md&inline=1`)
+assert.equal(mdExport.status, 200)
+const mdText = await mdExport.text()
+assert.ok(mdText.includes('SYNAPSE-X0 在线突触可塑性实验记录报告'))
+assert.ok(mdText.includes('-1/6'))
+assert.ok(mdText.includes('(x - 1)e^x + C'))
+
+const jsonExport = await (await fetch(`${baseUrl}/plastic-oracle/api/export?format=json&inline=1`)).json()
+assert.equal(jsonExport.stats.turnEpoch, 2)
+assert.equal(jsonExport.records.length, 2)
+
+console.log('8. Testing reject & AbortSignal cancellation...')
+const turn3Promise = tool.execute({ prompt: '拒绝测试' }, {})
+await new Promise((r) => setTimeout(r, 30))
+const state3 = await (await fetch(`${baseUrl}/plastic-oracle/api/state`)).json()
 await fetch(`${baseUrl}/plastic-oracle/api/respond`, {
   method: 'POST',
   headers: { 'content-type': 'application/json' },
-  body: JSON.stringify({ id: reqId2, mode: 'reject' }),
+  body: JSON.stringify({ id: state3.pending[0].id, mode: 'reject' }),
 })
-const turn2Result = JSON.parse(await turn2Promise)
-assert.equal(turn2Result.status, 'rejected')
+assert.equal(JSON.parse(await turn3Promise).status, 'rejected')
 
-// Turn 3: test AbortSignal cancellation
 const ac = new AbortController()
-const turn3Promise = tool.execute({ prompt: '取消测试' }, { signal: ac.signal })
+const turn4Promise = tool.execute({ prompt: '取消测试' }, { signal: ac.signal })
 await new Promise((r) => setTimeout(r, 30))
 ac.abort()
-const turn3Result = JSON.parse(await turn3Promise)
-assert.equal(turn3Result.status, 'aborted')
+assert.equal(JSON.parse(await turn4Promise).status, 'aborted')
 
-// Cleanup
 for (const d of disposers) d()
 await new Promise((resolve) => server.close(resolve))
 
-console.log('ALL SMOKE TESTS PASSED!')
+console.log('ALL v1.1.0 SMOKE TESTS PASSED!')

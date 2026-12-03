@@ -382,6 +382,30 @@ export function apply(ctx, config = {}) {
         store.clearHistory()
         sendJson(res, 200, { ok: true, ...store.getSnapshot() })
       })
+
+      // Export lab report (Markdown or JSON; pass ?inline=1 to return text without download header)
+      register('exact', `${ROUTE_BASE}/api/export`, (req, res) => {
+        if (req.method !== 'GET') {
+          sendJson(res, 405, { ok: false, error: 'Method not allowed' })
+          return
+        }
+        const url = new URL(req.url || '/', 'http://127.0.0.1')
+        const fmt = url.searchParams.get('format') === 'json' ? 'json' : 'md'
+        const inline = url.searchParams.get('inline') === '1'
+        const report = store.exportReport(fmt)
+        const buf = Buffer.from(report.body, 'utf8')
+        const headers = {
+          'content-type': report.contentType,
+          'content-length': buf.byteLength,
+          'cache-control': 'no-store',
+          'x-content-type-options': 'nosniff',
+        }
+        if (!inline) {
+          headers['content-disposition'] = `attachment; filename="${report.filename}"`
+        }
+        res.writeHead(200, headers)
+        res.end(buf)
+      })
     })
   }
 }
